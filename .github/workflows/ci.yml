@@ -24,5 +24,5 @@ jobs:
 
       - name: Lint Databricks Python notebooks
         run: |
+          flake8 notebooks/ --count --select=E9,F63,F7,F82 --builtins=spark,dbutils,display --show-source --statistics
           # Check for critical Python syntax errors and undefined names (ignoring Databricks built-in 'spark')
-          flake8 notebooks/ --count --select=E9,F63,F7,F82 --show-source --statistics
