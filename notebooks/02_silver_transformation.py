@@ -15,6 +15,7 @@ bad_df = bronze_df.filter(col("user_id").isNull() | (col("amount") <= 0)) \
 
 bad_df.write.format("delta") \
     .mode("overwrite") \
+    .option("mergeSchema", "true") \
     .saveAsTable("workspace.payments_lakehouse.quarantine_transactions")
 
 print(f"Quarantined {bad_df.count()} bad records.")
@@ -44,29 +45,11 @@ print(f"Prepared {clean_silver_df.count()} clean, unique records for Silver.")
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC CREATE TABLE IF NOT EXISTS workspace.payments_lakehouse.silver_transactions (
-# MAGIC     txn_id STRING,
-# MAGIC     user_id STRING,
-# MAGIC     merchant STRING,
-# MAGIC     amount DOUBLE,
-# MAGIC     status STRING,
-# MAGIC     txn_timestamp TIMESTAMP,
-# MAGIC     ingestion_timestamp TIMESTAMP,
-# MAGIC     processed_at TIMESTAMP
-# MAGIC ) USING DELTA;
-# MAGIC
-# MAGIC MERGE INTO workspace.payments_lakehouse.silver_transactions AS target
+# MAGIC MERGE WITH SCHEMA EVOLUTION INTO workspace.payments_lakehouse.silver_transactions AS target
 # MAGIC USING staged_silver_txns AS source
 # MAGIC ON target.txn_id = source.txn_id
 # MAGIC WHEN MATCHED THEN
-# MAGIC     UPDATE SET
-# MAGIC         target.user_id = source.user_id,
-# MAGIC         target.merchant = source.merchant,
-# MAGIC         target.amount = source.amount,
-# MAGIC         target.status = source.status,
-# MAGIC         target.txn_timestamp = source.txn_timestamp,
-# MAGIC         target.ingestion_timestamp = source.ingestion_timestamp,
-# MAGIC         target.processed_at = source.processed_at
+# MAGIC     UPDATE SET *
 # MAGIC WHEN NOT MATCHED THEN
 # MAGIC     INSERT *;
 
